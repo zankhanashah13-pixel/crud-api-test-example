@@ -1,3 +1,7 @@
+// Since the API to test is not available, this file creates a mock API that
+// provides CRUD operation for testing purposes. The path of the API matches
+// spec that should make it easy to have the tests point to real API. 
+
 const express = require('express');
 const inMemoryRepo = require('./inmemory-repo');
 
@@ -17,7 +21,7 @@ function createMockApiServerApp() {
     });
 
     // GET https://example.com/api/skus/:id
-    app.get('/api/skus', (req, res) => {
+    app.get('/api/skus/:id', (req, res) => {
         const itemId = req.params.id;
         try {
             return res.status(200).json(repo.getById(itemId));
@@ -31,15 +35,16 @@ function createMockApiServerApp() {
 
     // POST https://example.com/api/skus
     app.post('/api/skus', (req, res) => {
+        // keeping it simple but evaluate if its getting too long and needs to be modularized
         try {
             const { id, sku, description, price } = req.body || {};
 
-            // extract this if this validation needs to be reused or genralized
+            // validate entered data; extract this if this validation needs to be reused or generalized
             let sanitizedId = null, sanitizedSku = null, sanitizedDescription = null, sanitizedPrice = null;        
             if (id && typeof id === 'string') sanitizedId = id.trim();
             if (sku && typeof sku === 'string') sanitizedSku = sku.trim();
             if (description && typeof description === 'string') sanitizedDescription = description.trim();
-            if (price && isNaN(parseFloat(price))) sanitizedPrice = parseFloat(price).toFixed(2);
+            if (price && !isNaN(parseFloat(price))) sanitizedPrice = parseFloat(price).toFixed(2);
 
             if (id && (!sanitizedId || sanitizedId.length <= 0 || sanitizedId.length > 36))
                 return res.status(400).json({ error: 'ID is invalid.' });
@@ -56,14 +61,14 @@ function createMockApiServerApp() {
                 price: sanitizedPrice
             };
 
-            if (id){    // if id was provided attempt insert
+            if (!id){    // if id was provided attempt insert
                 const newItemId = repo.addNew(item);
                 return res.status(201).json({ id: newItemId});
             }
             else {      // else attempt update
                 item.id = sanitizedId;
                 repo.update(item);
-                return res.status(200)
+                return res.status(200).end();
             }
         }
         catch (e) {
@@ -79,11 +84,11 @@ function createMockApiServerApp() {
     });
 
     // DELETE https://example.com/api/skus/:id
-    app.get('/api/skus', (req, res) => {
+    app.delete('/api/skus/:id', (req, res) => {
         const itemId = req.params.id;
         try {
-            repo.delete(id);
-            return res.status(200);
+            repo.delete(itemId);
+            res.status(204).end();
         }
         catch (e) {
             if (repo.isItemNotFoundError(e))

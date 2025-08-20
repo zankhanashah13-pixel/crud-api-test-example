@@ -4,6 +4,7 @@
   "description": "This is a practice/challenge project to unit test basic CRUD operations for a mock API.",
   "main": "index.js",
   "scripts": {
+    "start": "node src/index.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],
