@@ -62,10 +62,17 @@ function createMockApiServerApp() {
             };
 
             if (!id){    // if id was provided attempt insert
+                if (getItemWithSkuOrNull(item.sku))
+                    return res.status(400).json({ error: 'An item with same SKU already exists' });
+
                 const newItemId = repo.addNew(item);
                 return res.status(201).json({ id: newItemId});
             }
             else {      // else attempt update
+                const exisitingItemWithSameSku = getItemWithSkuOrNull(item.sku);
+                if (exisitingItemWithSameSku && exisitingItemWithSameSku.id !== item.id)
+                    return res.status(400).json({ error: 'An item with same SKU already exists' });
+
                 item.id = sanitizedId;
                 repo.update(item);
                 return res.status(200).end();
@@ -96,6 +103,16 @@ function createMockApiServerApp() {
             return res.status(500).json({ error: 'Server Error' });;
         }
     });
+
+    const getItemWithSkuOrNull = (sku) => {
+        try {
+            return repo.getByProp('sku', sku);
+        } catch (e) {
+            if (repo.isItemNotFoundError(e))
+                return null;
+            throw e;
+        }
+    }
 
     return app;
 }

@@ -126,4 +126,98 @@ describe('SKU API - Basic CRUD Tests', () => {
             ])
         );
     });
+
+    test('POST /api/skus -> create sku with empty sku', async () => {
+        const item = { sku: '', description: 'Apple Pie', price: "20.99" };
+        const res = await req(app).post('/api/skus').send(item);
+        expect(res.status).toBe(400);
+    });
+
+    test('POST /api/skus -> create sku with too long sku', async () => {
+        const item = { sku: 'applepieapplepieapplepieapplepieapplepie', description: 'Apple Pie', price: "20.99" };
+        const res = await req(app).post('/api/skus').send(item);
+        expect(res.status).toBe(400);
+    });
+
+    test('POST /api/skus -> create sku with empty description', async () => {
+        const item = { sku: 'applepie', description: '', price: "20.99" };
+        const res = await req(app).post('/api/skus').send(item);
+        expect(res.status).toBe(400);
+    });
+
+    test('POST /api/skus -> create sku with too long description', async () => {
+        const item = { sku: 'appliepie', description: 'Apple Pie Apple Pie Apple Pie Apple Pie Apple Pie Apple Pie Apple Pie Apple Pie Apple Pie Apple Pie Apple Pie Apple Pie Apple Pie Apple Pie Apple Pie Apple Pie Apple Pie Apple Pie Apple Pie Apple Pie Apple Pie Apple Pie Apple Pie Apple Pie Apple Pie Apple Pie Apple Pie Apple Pie Apple Pie Apple Pie ', price: "20.99" };
+        const res = await req(app).post('/api/skus').send(item);
+        expect(res.status).toBe(400);
+    });
+
+    test('POST /api/skus -> create sku with no price', async () => {
+        const item = { sku: 'applepie', description: 'Apple Pie', price: "" };
+        const res = await req(app).post('/api/skus').send(item);
+        expect(res.status).toBe(400);
+    });
+
+    test('POST /api/skus -> create sku with negative price', async () => {
+        const item = { sku: 'applepie', description: 'Apple Pie', price: "-1.00" };
+        const res = await req(app).post('/api/skus').send(item);
+        expect(res.status).toBe(400);
+    });
+
+    test('POST /api/skus -> create sku with non-numeric price', async () => {
+        const item = { sku: 'applepie', description: 'Apple Pie', price: "TWENTY" };
+        const res = await req(app).post('/api/skus').send(item);
+        expect(res.status).toBe(400);
+    });
+
+    test('POST /api/skus -> create sku with too high price', async () => {
+        const item = { sku: 'applepie', description: 'Apple Pie', price: "100000.00" };
+        const res = await req(app).post('/api/skus').send(item);
+        expect(res.status).toBe(400);
+    });
+
+    test('POST /api/skus -> create sku with spaces in sku and description', async () => {
+        const item = { sku: '  applepie  ', description: '  Apple Pie', price: "20.99" };
+        let res = await req(app).post('/api/skus').send(item);
+        expect(res.status).toBe(201);
+        
+        const newItemId = res.body.id;
+        res = await req(app).get(`/api/skus/${newItemId}`);
+        expect(res.status).toBe(200);
+        expect(res.body.sku).toEqual(item.sku.trim());
+        expect(res.body.description).toEqual(item.description.trim());
+    });
+
+    test('POST /api/skus -> create duplicate sku', async () => {
+        const item = { sku: 'pumpkinpie', description: 'Pumpkin Pie', price: "20.99" };
+        let res = await req(app).post('/api/skus').send(item);
+        expect(res.status).toBe(201);
+        
+        res = await req(app).post('/api/skus').send(item);
+        expect(res.status).toBe(400);
+    });
+
+    test('POST /api/skus -> change sku on existing item to duplicate', async () => {
+        // create two items and then try to change the sku of second one to first that
+        // would create a duplicate and validate it fails
+        let item = { sku: 'strudel', description: 'Strudel', price: "3.99" };
+        let createResp = await req(app).post('/api/skus').send(item);
+        expect(createResp.status).toBe(201);
+
+        item = { sku: 'eclairs', description: 'Eclairs', price: "2.99" };
+        createResp = await req(app).post('/api/skus').send(item);
+        expect(createResp.status).toBe(201);
+
+        const getAllItemRes = await req(app).get('/api/skus');
+        expect(getAllItemRes.status).toBe(200);
+        expect(getAllItemRes.body.length).toBeGreaterThan(1);
+
+        const firstItem = getAllItemRes.body[0];
+        const secondItem = getAllItemRes.body[1];
+        
+        //try updating first item's sku to that of second item to create duplicate
+        firstItem.sku = secondItem.sku;
+        let updateResp = await req(app).post('/api/skus').send(firstItem);
+        expect(updateResp.status).toBe(400);
+    });
+
 });
