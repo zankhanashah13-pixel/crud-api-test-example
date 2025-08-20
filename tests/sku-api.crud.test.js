@@ -99,4 +99,31 @@ describe('SKU API - Basic CRUD Tests', () => {
             ])
         );
     });
+
+    test('POST /api/skus/ -> update one sku', async () => {
+        let getListResp = await req(app).get('/api/skus');
+        expect(getListResp.status).toBe(200);
+        expect(getListResp.body.length).toEqual(2);
+
+        const updateItem = getListResp.body[0];
+        const nonUpdateItem = getListResp.body[1];
+
+        updateItem.description = "Cheese Custard Cake";
+        updateItem.sku = "Cheese";
+        updateItem.price = "9.99";
+
+        const updateItemRes = await req(app).post('/api/skus').send(updateItem);
+        expect(updateItemRes.status).toBe(200);
+
+        getListResp = await req(app).get('/api/skus');
+        expect(getListResp.status).toBe(200);
+        expect(getListResp.body.length).toEqual(2);
+
+        expect(getListResp.body).toEqual(
+            expect.arrayContaining([
+                expect.objectContaining(updateItem),
+                expect.objectContaining(nonUpdateItem)
+            ])
+        );
+    });
 });
